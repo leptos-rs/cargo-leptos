@@ -276,22 +276,35 @@ any parent directory.
 # Optional, defaults to the lib package name or, in a workspace, the project name. Env: LEPTOS_OUTPUT_NAME.
 output-name = "myproj"
 
-# The site root folder is where cargo-leptos generate all output.
+# The folder for static site files and, by default, compiled output.
 # NOTE: It is relative to the workspace root when running in a workspace.
 # WARNING: all content of this folder will be erased on a rebuild!
 #
 # Optional, defaults to "/site" in the Cargo target directory. Env: LEPTOS_SITE_ROOT.
 site-root = "target/site"
 
+# The URL path that serves site-root. Requires Leptos 0.9 or newer.
+#
+# Optional, defaults to "/". Set with LEPTOS_SITE_ROOT_URL.
+site-root-url = "/"
+
 # The site-root relative folder where all compiled output (JS, WASM and CSS) is written.
+# Deprecated for Leptos 0.9 and newer. Use site-pkg-root and site-pkg-url.
 #
 # Optional, defaults to "pkg". Env: LEPTOS_SITE_PKG_DIR.
 site-pkg-dir = "pkg"
 
-# The URL path under which the compiled output (JS, WASM and CSS) is served, if it differs
-# from site-pkg-dir. Useful with an absolute site-pkg-dir, so its server path is not exposed.
+# The folder for all compiled output, including JS, WASM, CSS, and split or hashed files.
+# Relative paths start at the workspace root. This folder can be inside or outside site-root.
+# All its content is erased on a frontend rebuild when the folder is outside site-root.
+# Requires Leptos 0.9 or newer.
 #
-# Optional, defaults to site-pkg-dir. Env: LEPTOS_SITE_PKG_URL.
+# Optional, defaults to site-pkg-dir under site-root. Set with LEPTOS_SITE_PKG_ROOT.
+site-pkg-root = "target/site/pkg"
+
+# The URL path that serves compiled output.
+#
+# Optional, defaults to site-pkg-dir under site-root-url. Set with LEPTOS_SITE_PKG_URL.
 site-pkg-url = "pkg"
 
 # The source style file. If it ends with _.sass_ or _.scss_ then it will be compiled by `dart-sass`
@@ -323,7 +336,7 @@ tailwind-config-file = "tailwind.config.js"
 browserquery = "defaults"
 
 # Assets source dir. All files found here will be copied and synchronized to site-root.
-# The assets-dir cannot have a sub directory with the same name/path as site-pkg-dir.
+# When the compiled output is inside site-root, its path is reserved in assets-dir.
 #
 # Optional. Env: LEPTOS_ASSETS_DIR.
 assets-dir = "assets"
@@ -456,8 +469,10 @@ Echoed from the Leptos config:
 
 - LEPTOS_OUTPUT_NAME
 - LEPTOS_SITE_ROOT
+- LEPTOS_SITE_ROOT_URL (only when `site-root-url` is set)
 - LEPTOS_SITE_PKG_DIR
 - LEPTOS_SITE_PKG_URL: Only when `site-pkg-url` is set
+- LEPTOS_SITE_PKG_ROOT (only when `site-pkg-root` is set)
 - LEPTOS_SITE_ADDR
 - LEPTOS_RELOAD_PORT
 
@@ -489,8 +504,10 @@ For `cross` specifically, you need to add this section to the `Cross.toml` file:
 passthrough = [
     "LEPTOS_OUTPUT_NAME",
     "LEPTOS_SITE_ROOT",
+    "LEPTOS_SITE_ROOT_URL",
     "LEPTOS_SITE_PKG_DIR",
     "LEPTOS_SITE_PKG_URL",
+    "LEPTOS_SITE_PKG_ROOT",
     "LEPTOS_SITE_ADDR",
     "LEPTOS_RELOAD_PORT",
     "LEPTOS_LIB_DIR",
