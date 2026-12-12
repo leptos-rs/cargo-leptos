@@ -279,11 +279,14 @@ impl Project {
 
         if !additional_rustflags.is_empty() {
             let config = cargo_config2::Config::load().expect("Valid config file");
-            let rustflags = if wasm {
-                config.rustflags("wasm32-unknown-unknown")
+            // RUSTFLAGS replaces the target's configured flags.
+            let host = target_lexicon::HOST.to_string();
+            let target = if wasm {
+                "wasm32-unknown-unknown"
             } else {
-                config.rustflags(target_lexicon::HOST.to_string())
+                self.bin.target_triple.as_deref().unwrap_or(&host)
             };
+            let rustflags = config.rustflags(target);
 
             if let Ok(Some(rustflags)) = rustflags {
                 let _ = rustflags
