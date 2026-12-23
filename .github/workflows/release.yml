@@ -127,6 +127,9 @@ jobs:
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
             echo "$HOME/.cargo/bin" >> $GITHUB_PATH
           fi
+      - name: "Update Rust in container"
+        if: "${{ matrix.container }}"
+        run: "rustup update stable --no-self-update"
       - name: Install dist
         run: ${{ matrix.install_dist.run }}
       # Get the dist-manifest

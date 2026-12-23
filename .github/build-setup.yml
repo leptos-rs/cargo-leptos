@@ -1,0 +1,6 @@
+# Steps injected by dist into the build-local-artifacts job of release.yml
+# (see `github-build-setup` in dist-workspace.toml). Run `dist generate` after editing.
+- name: Update Rust in container
+  # container images ship whatever stable was current when they were built
+  if: ${{ matrix.container }}
+  run: rustup update stable --no-self-update

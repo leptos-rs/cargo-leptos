@@ -33,8 +33,11 @@ install-path = "CARGO_HOME"
 install-updater = false
 # Skip checking whether the specified configuration files are up to date
 allow-dirty = []
+# Extra steps to run before building, relative to .github/workflows
+github-build-setup = "../build-setup.yml"
 
 [dist.github-custom-runners]
+aarch64-apple-darwin = "macos-15"
 x86_64-unknown-linux-gnu = "ubuntu-22.04"
 aarch64-unknown-linux-gnu = "ubuntu-22.04"
 aarch64-unknown-linux-musl = "ubuntu-22.04"
