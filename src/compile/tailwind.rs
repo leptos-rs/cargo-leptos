@@ -21,6 +21,10 @@ pub async fn compile_tailwind(proj: &Project, tw_conf: &TailwindConfig) -> Resul
         }
     }
 
+    if let Some(parent) = tw_conf.tmp_file.parent() {
+        fs::create_dir_all(parent).await?;
+    }
+
     let (line, process) = tailwind_process(proj, "tailwindcss", tw_conf).await?;
 
     match wait_piped_interruptible("Tailwind", process, Interrupt::subscribe_any()).await? {
