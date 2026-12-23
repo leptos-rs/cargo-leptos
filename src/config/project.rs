@@ -490,9 +490,9 @@ impl ProjectConfig {
         SiteFile { dest, site }
     }
 
-    fn parse_raw(&mut self, dir: &Utf8Path, cargo_metadata: &Metadata) -> Result<()> {
+    fn parse_raw(&mut self, name: &str, dir: &Utf8Path, cargo_metadata: &Metadata) -> Result<()> {
         self.config_dir = dir.to_path_buf();
-        self.tmp_dir = cargo_metadata.target_directory.join("tmp");
+        self.tmp_dir = tmp_dir(&cargo_metadata.target_directory, name);
         let dotenvs = load_dotenvs(dir)?;
         overlay_env(self, dotenvs)?;
         if self.site_root == "/"
@@ -650,7 +650,7 @@ impl ProjectDefinition {
             for section in arr {
                 let mut p = LeptosMetadataWorkspaceSection::deserialize(section)?;
                 p.check();
-                p.conf.parse_raw(dir, cargo_metadata)?;
+                p.conf.parse_raw(&p.def.name, dir, cargo_metadata)?;
                 found.push((p.def, p.conf))
             }
         }
@@ -666,7 +666,7 @@ impl ProjectDefinition {
         let p = LeptosMetadataPackage::deserialize(metadata)?;
         p.check();
         let mut conf = p.conf;
-        conf.parse_raw(dir, cargo_metadata)?;
+        conf.parse_raw(package.name.as_str(), dir, cargo_metadata)?;
 
         Ok((
             ProjectDefinition {
@@ -713,6 +713,12 @@ fn default_site_addr() -> SocketAddr {
 
 fn default_pkg_dir() -> Utf8PathBuf {
     Utf8PathBuf::from(DEFAULT_PKG_DIR)
+}
+
+/// Temporary files are per project: two projects of one workspace can build
+/// at the same time and must not share paths such as the Tailwind output.
+fn tmp_dir(target_directory: &Utf8Path, project_name: &str) -> Utf8PathBuf {
+    target_directory.join("tmp").join(project_name)
 }
 
 fn site_pkg_dir_deprecation(pkg_dir: &Utf8Path) -> Option<&'static str> {
@@ -834,6 +840,13 @@ mod tests {
             optional_site_envs(&site).collect::<Vec<_>>(),
             [("LEPTOS_SITE_ROOT_URL", "/static/".to_owned())]
         );
+    }
+
+    #[test]
+    fn tmp_dir_is_per_project() {
+        let target = Utf8Path::new("target");
+        assert_eq!(tmp_dir(target, "project1"), "target/tmp/project1");
+        assert_ne!(tmp_dir(target, "project1"), tmp_dir(target, "project2"));
     }
 
     #[test]
