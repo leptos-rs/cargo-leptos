@@ -129,7 +129,9 @@ jobs:
           fi
       - name: "Update Rust in container"
         if: "${{ matrix.container }}"
-        run: "rustup update stable --no-self-update"
+        run: |
+          rustup toolchain uninstall stable
+          rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-musl --no-self-update
       - uses: swatinem/rust-cache@v2
         with:
           key: ${{ join(matrix.targets, '-') }}
