@@ -217,14 +217,19 @@ mod tests {
 
     /// Kills `pid` if it still runs, so it cannot outlive the test, and returns
     /// whether it was running.
-    fn kill_if_running(pid: i32) -> bool {
-        // SAFETY: signal 0 only checks that the process exists.
-        let running = unsafe { libc::kill(pid, 0) } == 0;
-        if running {
-            // SAFETY: only signals the test's own background child.
-            unsafe { libc::kill(pid, libc::SIGKILL) };
+    async fn kill_if_running(pid: i32) -> bool {
+        // A killed process exists until its parent reaps it. On macOS the group
+        // no longer counts it then, so the interrupt does not wait for that.
+        for _ in 0..500 {
+            // SAFETY: signal 0 only checks that the process exists.
+            if unsafe { libc::kill(pid, 0) } != 0 {
+                return false;
+            }
+            sleep(Duration::from_millis(10)).await;
         }
-        running
+        // SAFETY: only signals the test's own background child.
+        unsafe { libc::kill(pid, libc::SIGKILL) };
+        true
     }
 
     #[tokio::test]
@@ -241,7 +246,7 @@ mod tests {
         let result = waiter.await.unwrap().unwrap();
         assert!(matches!(result, CommandResult::Interrupted));
         assert!(
-            !kill_if_running(child),
+            !kill_if_running(child).await,
             "the interrupted command's child {child} is still running"
         );
     }
@@ -257,7 +262,7 @@ mod tests {
         interrupt.send(()).unwrap();
 
         let result = tokio::time::timeout(Duration::from_secs(10), waiter).await;
-        let was_running = kill_if_running(pid);
+        let was_running = kill_if_running(pid).await;
         let result = result.expect("waiting for the interrupted process did not return");
         assert!(matches!(
             result.unwrap().unwrap(),
@@ -283,7 +288,7 @@ mod tests {
         let result = waiter.await.unwrap().unwrap();
         assert!(matches!(result, CommandResult::Interrupted));
         assert!(
-            !kill_if_running(child),
+            !kill_if_running(child).await,
             "the interrupted command's child {child} is still running"
         );
     }
