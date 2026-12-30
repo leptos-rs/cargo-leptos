@@ -9,6 +9,7 @@ use crate::{
     compile::ChangeSet,
     config::{Config, Project},
     ext::fs,
+    signal::Outcome,
 };
 
 pub async fn build_all(conf: &Config) -> Result<()> {
@@ -35,8 +36,15 @@ async fn build_frontend(proj: &Arc<Project>, changes: &ChangeSet) -> Result<bool
 
     let (front, assets, style) = try_join!(front_hdl, assets_hdl, style_hdl)?;
 
-    if !front?.is_success() || !assets?.is_success() || !style?.is_success() {
-        return Ok(false);
+    for (task, result) in [("front", front), ("assets", assets), ("style", style)] {
+        match result.wrap_err_with(|| format!("{}: {task} failed", proj.name))? {
+            Outcome::Success(_) => {}
+            Outcome::Stopped => return Ok(false),
+            Outcome::Failed => {
+                error!("Build {}: {task} failed", proj.name);
+                return Ok(false);
+            }
+        }
     }
 
     if proj.hash_files {
