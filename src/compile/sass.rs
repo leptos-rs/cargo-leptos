@@ -29,8 +29,10 @@ pub async fn compile_sass(style_file: &SourcedSiteFile, optimise: bool) -> Resul
         CommandResult::Success(output) => Ok(Outcome::Success(output.stdout())),
         CommandResult::Interrupted => Ok(Outcome::Stopped),
         CommandResult::Failure(output) => {
-            warn!("Dart Sass failed with:");
-            println!("{}", output.stderr());
+            warn!("Style Dart Sass failed ({})", output.status);
+            if !output.stderr.is_empty() {
+                eprintln!("{}", output.stderr());
+            }
             Ok(Outcome::Failed)
         }
     }
